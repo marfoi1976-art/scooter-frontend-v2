@@ -1,51 +1,43 @@
 import React, { useState } from "react";
-import { useUser, SignIn } from "@clerk/clerk-react";
+import { SignedIn, SignedOut, useAuth, useClerk } from "@clerk/clerk-react";
 import { Layout } from "./components/Layout";
 import { HomePage } from "./pages/HomePage";
 import { KnowledgePage } from "./pages/KnowledgePage";
-import { WelcomeScreen } from "./pages/WelcomeScreen";
+import { WelcomeScreen } from "./components/WelcomeScreen";
 
 export const App: React.FC = () => {
-  const { isSignedIn, isLoaded } = useUser();
-  const [view, setView] = useState<"diagnostics" | "knowledge">("diagnostics");
+  const [currentView, setCurrentView] = useState<"diagnostics" | "knowledge">("diagnostics");
   const [guestMode, setGuestMode] = useState(false);
-  const [showSignIn, setShowSignIn] = useState(false);
+  const { openSignIn } = useClerk();
 
-  if (!isLoaded) {
+  const handleSignIn = () => {
+    openSignIn();
+  };
+
+  const handleGuest = () => {
+    setGuestMode(true);
+  };
+
+  if (!guestMode) {
     return (
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: "100vh", backgroundColor: "#0f172a", color: "#e5e7eb" }}>
-        Loading...
-      </div>
+      <>
+        <SignedOut>
+          <WelcomeScreen onSignIn={handleSignIn} onGuest={handleGuest} />
+        </SignedOut>
+
+        <SignedIn>
+          <Layout currentView={currentView} onChangeView={setCurrentView}>
+            {currentView === "diagnostics" ? <HomePage /> : <KnowledgePage />}
+          </Layout>
+        </SignedIn>
+      </>
     );
   }
 
-  // Show welcome screen if not signed in and not in guest mode
-  if (!isSignedIn && !guestMode) {
-    if (showSignIn) {
-      return (
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: "100vh", backgroundColor: "#0f172a" }}>
-          <div>
-            <SignIn />
-            <button onClick={() => setShowSignIn(false)}
-              style={{ display: "block", margin: "12px auto 0", background: "none", border: "none", color: "#9ca3af", cursor: "pointer", fontSize: "14px" }}>
-              ← Back
-            </button>
-          </div>
-        </div>
-      );
-    }
-
-    return (
-      <WelcomeScreen
-        onSignIn={() => setShowSignIn(true)}
-        onGuest={() => setGuestMode(true)}
-      />
-    );
-  }
-
+  // Guest mode
   return (
-    <Layout currentView={view} onChangeView={setView} isGuest={!isSignedIn}>
-      {view === "diagnostics" ? <HomePage /> : <KnowledgePage />}
+    <Layout currentView={currentView} onChangeView={setCurrentView} isGuest>
+      {currentView === "diagnostics" ? <HomePage /> : <KnowledgePage />}
     </Layout>
   );
 };
